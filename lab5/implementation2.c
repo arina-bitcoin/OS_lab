@@ -6,7 +6,7 @@
  *   Derivative — центральная разностная производная:
  *                f'(A) = (f(A + deltaX) - f(A - deltaX)) / (2 * deltaX),  f = cos;
  *   Square     — фигура «прямоугольный треугольник» (A, B — катеты):
- *                S = A * B / 2.
+ *                S = A * B / 2
  */
 
 float Derivative(float A, float deltaX)
