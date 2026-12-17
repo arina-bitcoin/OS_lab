@@ -1,16 +1,6 @@
 #include <stdio.h>
 #include "functions.h"
 
-/*
- * Программа №1: использование динамической библиотеки на этапе
- * компиляции (линковки). При сборке программа линкуется с
- * libimpl1.so:  gcc -o program1 program1.c -L. -limpl1
- *
- * Формат ввода:
- *   "1 A deltaX" — вызов Derivative(A, deltaX);
- *   "2 A B"      — вызов Square(A, B).
- */
-
 int main(void)
 {
     char line[256];

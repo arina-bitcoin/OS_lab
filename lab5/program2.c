@@ -2,23 +2,11 @@
 #include <stdio.h>
 #include "functions.h"
 
-/*
- * Программа №2: загрузка динамических библиотек во время исполнения
- * через интерфейс ОС (dlopen/dlsym/dlclose). Библиотеки загружаются
- * по ОТНОСИТЕЛЬНЫМ путям ("./libimpl1.so", "./libimpl2.so"), программа
- * при сборке не линкуется ни с одной из них.
- *
- * Формат ввода:
- *   "0"          — переключить реализацию контрактов на другую библиотеку;
- *   "1 A deltaX" — вызов Derivative(A, deltaX);
- *   "2 A B"      — вызов Square(A, B).
- */
-
 typedef float (*derivative_fn)(float, float);
 typedef float (*square_fn)(float, float);
 
 static void         *g_handle = NULL;
-static int           g_current = 0; /* номер текущей реализации: 1 или 2 */
+static int           g_current = 0; 
 static derivative_fn g_derivative = NULL;
 static square_fn     g_square = NULL;
 
@@ -27,11 +15,6 @@ static const char *library_path(int n)
     return (n == 1) ? "./libimpl1.so" : "./libimpl2.so";
 }
 
-/*
- * Загружает библиотеку n и получает адреса функций контракта.
- * Новая библиотека загружается ПЕРЕД освобождением старой: при ошибке
- * dlopen/dlsym предыдущая реализация остаётся рабочей.
- */
 static int load_implementation(int n)
 {
     void *handle = dlopen(library_path(n), RTLD_NOW);
@@ -40,7 +23,7 @@ static int load_implementation(int n)
         return -1;
     }
 
-    dlerror(); /* сбросить предыдущую ошибку */
+    dlerror();
     derivative_fn derivative = (derivative_fn)dlsym(handle, "Derivative");
     const char *err = dlerror();
     if (err != NULL) {
