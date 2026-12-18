@@ -1,115 +1,227 @@
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
-#include <signal.h>
-#include <sys/wait.h>
+#include <sys/select.h>
+#include <errno.h>
+#include <time.h>
 
-#define MAX_NODES 100
+#include "command_parser.h"
+#include "heartbeat_monitor.h"
+#include "process_manager.h"
+#include "rabbitmq_client.h"
+#include "tree_manager.h"
 
-typedef struct {
-    int id;
-    pid_t pid;
-    int parent_id;
-} Node;
+static long long get_time_ms(void) {
+    struct timespec ts;
 
-Node nodes[MAX_NODES];
-int node_count = 0;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
 
-int find_node(int id) {
+    return (long long)ts.tv_sec * 1000LL
+         + ts.tv_nsec / 1000000LL;
+}
 
-    for (int i = 0; i < node_count; i++) {
-        if (nodes[i].id == id) {
-            return i;
+static void receive_heartbeats(void) {
+    int worker_id;
+    int result;
+
+    while ((result = rabbitmq_receive_heartbeat_nonblock(&worker_id)) > 0) {
+        int index = tree_find_node(worker_id);
+
+        if (index != -1) {
+            heartbeat_update(worker_id);
+            printf("Manager: heartbeat received from node %d\n", worker_id);
         }
     }
 
-    return -1;
+    if (result < 0) {
+        fprintf(stderr, "Manager: failed to receive heartbeat\n");
+    }
 }
 
-void create_node(int id, int parent_id) {
-
-    if (node_count >= MAX_NODES) {
-        printf("Error: Maximum nodes reached\n");
+static void check_heartbeat_timeouts(void) {
+    if (!heartbeat_is_enabled()) {
         return;
     }
 
-    if (find_node(id) != -1) {
-        printf("Error: Already exists\n");
-        return;
+    long long now = get_time_ms();
+
+    for (int i = 0; i < tree_get_count();) {
+        const Node *node = tree_get_node(i);
+
+        if (node == NULL) {
+            i++;
+            continue;
+        }
+
+        if (heartbeat_check_timeout(node->id, now)) {
+            printf(
+                "Heartbit: node %d is unavailable now\n",
+                node->id
+            );
+
+            kill(node->pid, SIGTERM);
+            waitpid(node->pid, NULL, 0);
+
+            heartbeat_remove_node(node->id);
+            tree_remove_node(node->id);
+        } else {
+            i++;
+        }
     }
-
-    if (parent_id != -1 && find_node(parent_id) == -1) {
-        printf("Error: Parent not found\n");
-        return;
-    }
-
-    char id_str[16];
-    snprintf(id_str, sizeof(id_str), "%d", id);
-
-    pid_t pid = fork();
-
-    if (pid < 0) {
-        perror("fork");
-        return;
-    }
-
-    if (pid == 0) {
-        execl("./worker", "worker", id_str, (char *)NULL);
-
-        perror("execl");
-        _exit(1);
-    }
-
-    nodes[node_count].id = id;
-    nodes[node_count].pid = pid;
-    nodes[node_count].parent_id = parent_id;
-
-    node_count++;
-
-    printf("Ok: %d\n", pid);
 }
 
-void shutdown_nodes(void) {
-
-    for (int i = 0; i < node_count; i++) {
-        kill(nodes[i].pid, SIGTERM);
+static void execute_command(int id, const char *message) {
+    if (tree_find_node(id) == -1) {
+        printf("Error: Node not found\n");
+        return;
     }
 
-    for (int i = 0; i < node_count; i++) {
-        waitpid(nodes[i].pid, NULL, 0);
+    if (rabbitmq_send_to_worker(id, message) == 0) {
+        printf("Ok\n");
+    } else {
+        printf("Error: Cannot send message\n");
+    }
+}
+
+static void configure_heartbeat(int interval) {
+    if (interval <= 0) {
+        printf("Error: Heartbeat interval must be positive\n");
+        return;
+    }
+
+    heartbeat_set_interval(interval);
+    heartbeat_enable();
+
+    for (int i = 0; i < tree_get_count(); i++) {
+        const Node *node = tree_get_node(i);
+
+        if (node == NULL) {
+            continue;
+        }
+
+        heartbeat_update(node->id);
+        process_send_heartbit(node->id, interval);
+    }
+
+    printf("Ok\n");
+}
+
+static int process_command(const Command *cmd) {
+    switch (cmd->type) {
+        case CMD_CREATE:
+            process_create(cmd->id, cmd->parent_id);
+            return 0;
+
+        case CMD_EXEC:
+            execute_command(cmd->id, cmd->message);
+            return 0;
+
+        case CMD_REMOVE:
+            process_remove(cmd->id);
+            return 0;
+
+        case CMD_HEARTBIT:
+            configure_heartbeat(cmd->interval);
+            return 0;
+
+        case CMD_EXIT:
+            return 1;
+
+        default:
+            printf("Error: Unknown command\n");
+            return 0;
     }
 }
 
 int main(void) {
+    if (rabbitmq_open_heartbeat_consumer() != 0) {
+        fprintf(stderr, "Manager: cannot open heartbeat consumer\n");
+        return 1;
+    }
 
-    char command[256];
+    heartbeat_monitor_init();
 
     printf("Manager started. PID: %d\n", getpid());
 
-    while (1) {
+    int rabbitmq_fd = rabbitmq_get_heartbeat_fd();
+    int running = 1;
 
+    while (running) {
         printf("> ");
         fflush(stdout);
 
-        if (fgets(command, sizeof(command), stdin) == NULL) {
+        while (1) {
+            fd_set readfds;
+
+            FD_ZERO(&readfds);
+            FD_SET(STDIN_FILENO, &readfds);
+
+            int max_fd = STDIN_FILENO;
+
+            if (rabbitmq_fd >= 0) {
+                FD_SET(rabbitmq_fd, &readfds);
+
+                if (rabbitmq_fd > max_fd) {
+                    max_fd = rabbitmq_fd;
+                }
+            }
+
+            struct timeval timeout;
+            timeout.tv_sec = 0;
+            timeout.tv_usec = 500000;
+
+            int result = select(
+                max_fd + 1,
+                &readfds,
+                NULL,
+                NULL,
+                &timeout
+            );
+
+            process_check_dead();
+
+            if (rabbitmq_fd >= 0 && FD_ISSET(rabbitmq_fd, &readfds)) {
+                receive_heartbeats();
+            }
+
+            check_heartbeat_timeouts();
+
+            if (result < 0) {
+                if (errno == EINTR) {
+                    continue;
+                }
+
+                perror("select");
+                process_shutdown_all();
+                rabbitmq_close_heartbeat_consumer();
+                return 1;
+            }
+
+            if (result > 0 && FD_ISSET(STDIN_FILENO, &readfds)) {
+                break;
+            }
+        }
+
+        char line[256];
+
+        if (fgets(line, sizeof(line), stdin) == NULL) {
             break;
         }
 
-        int id, parent_id;
+        Command cmd;
 
-        if (sscanf(command, "create %d %d",
-                   &id, &parent_id) == 2) {
-            create_node(id, parent_id);
-
-        } else if (strncmp(command, "exit", 4) == 0) {
-            break;
+        if (command_parse(line, &cmd) == 0) {
+            running = !process_command(&cmd);
         } else {
             printf("Error: Unknown command\n");
         }
     }
 
-    shutdown_nodes();
+    process_shutdown_all();
+    rabbitmq_close_heartbeat_consumer();
+
     printf("Manager stopped\n");
 
     return 0;

@@ -1,22 +1,14 @@
-
 #ifndef PROTOCOL_H
 #define PROTOCOL_H
 
 #include <stdio.h>
 #include <stddef.h>
 
-#define RABBITMQ_HOST "localhost"
-#define RABBITMQ_PORT 5672
-#define RABBITMQ_USER "guest"
-#define RABBITMQ_PASSWORD "guest"
-#define RABBITMQ_VHOST "/"
-
-#define WORKER_QUEUE_PREFIX "worker."
-#define MANAGER_REPLY_QUEUE "manager.replies"
-
-#define MESSAGE_MAX_SIZE 256
+#include "config.h"
 
 #define CMD_PING        "PING"
+#define CMD_HEARTBEAT   "HEARTBEAT"
+#define CMD_HEARTBIT    "HEARTBIT"
 #define CMD_START       "START"
 #define CMD_STOP        "STOP"
 #define CMD_TIME        "TIME"

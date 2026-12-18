@@ -1,4 +1,3 @@
-
 cmake_minimum_required(VERSION 3.16)
 
 project(distributed_system C)
@@ -22,18 +21,35 @@ find_library(RABBITMQ_LIBRARY
     REQUIRED
 )
 
-add_executable(manager src/manager/main.c)
-add_executable(worker src/worker/main.c)
+add_executable(manager
+    src/manager/main.c
+    src/manager/command_parser.c
+    src/manager/tree_manager.c
+    src/manager/heartbeat_monitor.c
+    src/manager/process_manager.c
+    src/common/rabbitmq_client.c
+    src/common/message.c
+)
+add_executable(worker
+    src/worker/main.c
+    src/worker/timer.c
+    src/worker/command_handler.c
+    src/worker/heartbeat_sender.c
+    src/common/rabbitmq_client.c
+    src/common/message.c
+)
 add_executable(rabbitmq_test src/manager/rabbitmq_test.c)
 add_executable(
     rabbitmq_send_test
     src/manager/rabbitmq_send_test.c
     src/common/rabbitmq_client.c
+    src/common/message.c
 )
 
 foreach(target manager worker rabbitmq_test rabbitmq_send_test)
     target_include_directories(${target} PRIVATE
         ${RABBITMQ_INCLUDE_DIR}
+        ${CMAKE_CURRENT_SOURCE_DIR}/config
         ${CMAKE_CURRENT_SOURCE_DIR}/src/common
     )
 
