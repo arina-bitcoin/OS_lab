@@ -1,0 +1,18 @@
+max_parallel_jobs: 4
+jobs:
+  - id: a
+    type: sleep
+    duration: 100
+    barrier: g
+  - id: b
+    type: sleep
+    duration: 400
+    barrier: g
+  - id: c
+    type: sleep
+    duration: 300
+    depends_on: [a]
+  - id: d
+    type: write
+    message: "end"
+    depends_on: [b, c]

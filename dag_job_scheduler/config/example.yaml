@@ -1,0 +1,30 @@
+max_parallel_jobs: 3
+
+jobs:
+  - id: job_1
+    type: sleep
+    duration: 1000
+
+  - id: job_2
+    type: sleep
+    duration: 1500
+
+  - id: job_3
+    type: write
+    message: "Job 3 completed"
+    depends_on:
+      - job_1
+      - job_2
+    barrier: group_1
+
+  - id: job_4
+    type: sleep
+    duration: 1000
+    barrier: group_1
+
+  - id: job_5
+    type: write
+    message: "All barrier jobs completed"
+    depends_on:
+      - job_3
+      - job_4

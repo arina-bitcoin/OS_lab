@@ -1,0 +1,11 @@
+max_parallel_jobs: 2
+jobs:
+  - id: long_job
+    type: sleep
+    duration: 5000
+  - id: broken
+    type: fail
+  - id: final
+    type: write
+    message: "must never run"
+    depends_on: [long_job, broken]

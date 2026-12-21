@@ -1,0 +1,4 @@
+max_parallel_jobs: 2
+jobs:
+  - id: a
+    type: explode
