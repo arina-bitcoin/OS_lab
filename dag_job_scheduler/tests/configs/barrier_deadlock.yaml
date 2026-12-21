@@ -1,0 +1,15 @@
+max_parallel_jobs: 3
+jobs:
+  - id: m2
+    type: sleep
+    duration: 50
+    barrier: g
+  - id: x
+    type: sleep
+    duration: 50
+    depends_on: [m2]
+  - id: m1
+    type: sleep
+    duration: 50
+    barrier: g
+    depends_on: [x]

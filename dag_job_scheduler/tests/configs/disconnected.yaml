@@ -1,0 +1,12 @@
+max_parallel_jobs: 2
+jobs:
+  - id: a
+    type: sleep
+    duration: 100
+  - id: b
+    type: sleep
+    duration: 100
+    depends_on: [a]
+  - id: x
+    type: sleep
+    duration: 100
