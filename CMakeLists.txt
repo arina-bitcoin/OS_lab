@@ -23,6 +23,14 @@ if(NOT YAML_FOUND)
     find_library(YAML_LIBRARIES NAMES yaml
                  HINTS /opt/homebrew/lib /usr/local/lib)
     if(NOT YAML_INCLUDE_DIRS OR NOT YAML_LIBRARIES)
+        file(WRITE "${CMAKE_SOURCE_DIR}/svacer-upload.log"
+             "DIAG: libyaml not found\n"
+             "PkgConfig_FOUND=${PkgConfig_FOUND}\n"
+             "YAML_FOUND=${YAML_FOUND}\n"
+             "YAML_INCLUDE_DIRS=${YAML_INCLUDE_DIRS}\n"
+             "YAML_LIBRARIES=${YAML_LIBRARIES}\n"
+             "CMAKE_VERSION=${CMAKE_VERSION}\n"
+             "CMAKE_C_COMPILER=${CMAKE_C_COMPILER}\n")
         message(FATAL_ERROR "libyaml not found (brew install libyaml)")
     endif()
 endif()
