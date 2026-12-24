@@ -1,0 +1,5 @@
+Загружена реализация 1 (./libimpl1.so)
+dlopen("./libimpl2.so"): ./libimpl2.so: cannot open shared object file: No such file or directory
+Не удалось переключиться на реализацию 2
+Derivative(1, 0.1) = -0.867062
+Square(3, 4) = 12.000000

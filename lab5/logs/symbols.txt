@@ -1,0 +1,6 @@
+$ nm -D libimpl1.so | grep -E " (Derivative|Square)$"
+0000000000001120 T Derivative
+0000000000001170 T Square
+$ nm -D libimpl2.so | grep -E " (Derivative|Square)$"
+0000000000001120 T Derivative
+0000000000001180 T Square

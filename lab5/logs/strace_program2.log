@@ -1,0 +1,20 @@
+411   execve("./program2", ["./program2"], 0x7ffc82e261a8 /* 251 vars */) = 0
+411   openat(AT_FDCWD, "/etc/ld.so.cache", O_RDONLY|O_CLOEXEC) = 3
+411   openat(AT_FDCWD, "/lib/x86_64-linux-gnu/libc.so.6", O_RDONLY|O_CLOEXEC) = 3
+411   read(3, "\177ELF\2\1\1\3\0\0\0\0\0\0\0\0\3\0>\0\1\0\0\0\220\243\2\0\0\0\0\0"..., 832) = 832
+411   munmap(0x7fb50587e000, 54704)     = 0
+411   openat(AT_FDCWD, "./libimpl1.so", O_RDONLY|O_CLOEXEC) = 3
+411   read(3, "\177ELF\2\1\1\0\0\0\0\0\0\0\0\0\3\0>\0\1\0\0\0\0\0\0\0\0\0\0\0"..., 832) = 832
+411   openat(AT_FDCWD, "/etc/ld.so.cache", O_RDONLY|O_CLOEXEC) = 3
+411   openat(AT_FDCWD, "/lib/x86_64-linux-gnu/libm.so.6", O_RDONLY|O_CLOEXEC) = 3
+411   read(3, "\177ELF\2\1\1\3\0\0\0\0\0\0\0\0\3\0>\0\1\0\0\0\0\0\0\0\0\0\0\0"..., 832) = 832
+411   munmap(0x7fb50586d000, 54704)     = 0
+411   read(0, "1 1 0.1\n0\n2 3 4\n", 4096) = 16
+411   openat(AT_FDCWD, "./libimpl2.so", O_RDONLY|O_CLOEXEC) = 3
+411   read(3, "\177ELF\2\1\1\0\0\0\0\0\0\0\0\0\3\0>\0\1\0\0\0\0\0\0\0\0\0\0\0"..., 832) = 832
+411   munmap(0x7fb505887000, 16408)     = 0
+411   read(0, "", 4096)                 = 0
+411   munmap(0x7fb505882000, 16408)     = 0
+411   munmap(0x7fb505517000, 950296)    = 0
+411   write(1, "\320\237\321\200\320\276\320\263\321\200\320\260\320\274\320\274\320\260 \342\204\2262 (\320\267\320\260\320\263\321"..., 474) = 474
+411   +++ exited with 0 +++
