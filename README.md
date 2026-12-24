@@ -10,12 +10,15 @@ DAG при ошибке любой задачи.
 
 ## Зависимости
 
-- C11-компилятор (Clang или GCC)
+- C11-компилятор с поддержкой POSIX (Clang или GCC)
 - CMake >= 3.16
-- libyaml, pkg-config
 
-macOS: `brew install cmake libyaml pkg-config`
-Debian/Ubuntu: `apt install build-essential cmake libyaml-dev pkg-config`
+Внешние библиотеки не требуются. Парсер поддерживает используемый в проекте
+поднабор YAML: скалярные поля, строки в кавычках, комментарии, блочные и
+встроенные списки зависимостей.
+
+macOS: `brew install cmake`
+Debian/Ubuntu: `apt install build-essential cmake`
 
 ## Сборка и запуск
 

@@ -1,5 +1,7 @@
 build/
 build-*/
+.svace-dir/
+.svacer-dir/
 CMakeFiles/
 CMakeCache.txt
 cmake_install.cmake
@@ -7,4 +9,5 @@ Makefile
 *.o
 *.a
 *.d
+*.log
 .DS_Store

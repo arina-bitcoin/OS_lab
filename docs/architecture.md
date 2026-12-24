@@ -26,7 +26,7 @@
 | Модуль | Ответственность |
 |---|---|
 | Job | структуры `Job`, `JobGraph`, освобождение памяти |
-| ConfigParser | YAML -> `JobGraph` (libyaml, DOM-API `yaml_parser_load`) |
+| ConfigParser | Поднабор YAML -> `JobGraph` (без внешних библиотек) |
 | GraphValidator | проверка корректности графа |
 | BarrierManager | счётчики барьеров, правило "может ли задача стартовать" |
 | JobExecutor | выполнение одной задачи в вызывающем потоке |

@@ -11,30 +11,6 @@ endif()
 
 find_package(Threads REQUIRED)
 
-# libyaml: сначала через pkg-config, затем поиском вручную (Homebrew и т.п.)
-find_package(PkgConfig QUIET)
-if(PkgConfig_FOUND)
-    pkg_check_modules(YAML QUIET yaml-0.1)
-endif()
-
-if(NOT YAML_FOUND)
-    find_path(YAML_INCLUDE_DIRS yaml.h
-              HINTS /opt/homebrew/include /usr/local/include)
-    find_library(YAML_LIBRARIES NAMES yaml
-                 HINTS /opt/homebrew/lib /usr/local/lib)
-    if(NOT YAML_INCLUDE_DIRS OR NOT YAML_LIBRARIES)
-        file(WRITE "${CMAKE_SOURCE_DIR}/svacer-upload.log"
-             "DIAG: libyaml not found\n"
-             "PkgConfig_FOUND=${PkgConfig_FOUND}\n"
-             "YAML_FOUND=${YAML_FOUND}\n"
-             "YAML_INCLUDE_DIRS=${YAML_INCLUDE_DIRS}\n"
-             "YAML_LIBRARIES=${YAML_LIBRARIES}\n"
-             "CMAKE_VERSION=${CMAKE_VERSION}\n"
-             "CMAKE_C_COMPILER=${CMAKE_C_COMPILER}\n")
-        message(FATAL_ERROR "libyaml not found (brew install libyaml)")
-    endif()
-endif()
-
 # Основная библиотека: всё, кроме main.c (чтобы тесты линковали её же).
 add_library(dagcore STATIC
     src/job.c
@@ -47,14 +23,9 @@ add_library(dagcore STATIC
 
 target_include_directories(dagcore PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/include
-    ${YAML_INCLUDE_DIRS}
 )
 
-if(YAML_LIBRARY_DIRS)
-    target_link_directories(dagcore PUBLIC ${YAML_LIBRARY_DIRS})
-endif()
-
-target_link_libraries(dagcore PUBLIC ${YAML_LIBRARIES} Threads::Threads)
+target_link_libraries(dagcore PUBLIC Threads::Threads)
 
 # nanosleep / clock_gettime / pthread при -std=c11 требуют POSIX-макрос.
 target_compile_definitions(dagcore PUBLIC _POSIX_C_SOURCE=200809L)
